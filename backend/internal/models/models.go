@@ -113,6 +113,8 @@ type News struct {
 	ID          uuid.UUID  `db:"id" json:"id"`
 	Title       string     `db:"title" json:"title"`
 	Body        string     `db:"body" json:"body"`
+	Kind        string     `db:"kind" json:"kind"`
+	Summary     string     `db:"summary" json:"summary"`
 	PublishedAt *time.Time `db:"published_at" json:"published_at"`
 	CreatedAt   time.Time  `db:"created_at" json:"created_at"`
 	UpdatedAt   time.Time  `db:"updated_at" json:"updated_at"`

@@ -84,20 +84,22 @@ func (r *NewsRepo) Create(ctx context.Context, n *models.News) error {
 	n.UpdatedAt = time.Now()
 
 	_, err := r.db.NamedExecContext(ctx, `
-		insert into news (id, title, body, published_at, created_at, updated_at)
-		values (:id, :title, :body, :published_at, :created_at, :updated_at)
+		insert into news (id, title, body, kind, summary, published_at, created_at, updated_at)
+		values (:id, :title, :body, :kind, :summary, :published_at, :created_at, :updated_at)
 	`, n)
 	return err
 }
 
-func (r *NewsRepo) ListPublished(ctx context.Context, limit, offset int) ([]models.News, error) {
-	var list []models.News
+// ListPublished — опубликованные материалы; kind = "" — все виды.
+func (r *NewsRepo) ListPublished(ctx context.Context, kind string, limit, offset int) ([]models.News, error) {
+	list := []models.News{}
 	err := r.db.SelectContext(ctx, &list, `
 		select * from news
 		where published_at is not null and published_at <= now()
+		  and ($1 = '' or kind = $1)
 		order by published_at desc
-		limit $1 offset $2
-	`, limit, offset)
+		limit $2 offset $3
+	`, kind, limit, offset)
 	return list, err
 }
 
@@ -109,7 +111,7 @@ func (r *NewsRepo) ListAll(ctx context.Context) ([]models.News, error) {
 
 func (r *NewsRepo) Update(ctx context.Context, n *models.News) error {
 	_, err := r.db.NamedExecContext(ctx, `
-		update news set title = :title, body = :body, published_at = :published_at
+		update news set title = :title, body = :body, kind = :kind, summary = :summary, published_at = :published_at
 		where id = :id
 	`, n)
 	return err

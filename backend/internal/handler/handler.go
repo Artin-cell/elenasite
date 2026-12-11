@@ -184,9 +184,15 @@ func (h *Handler) ListNews(c *gin.Context) {
 	if !ok {
 		return
 	}
-	list, err := h.newsRepo.ListPublished(c.Request.Context(), limit, offset)
+	kind := c.Query("kind")
+	if kind != "" && kind != "news" && kind != "article" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "kind: news или article"})
+		return
+	}
+	list, err := h.newsRepo.ListPublished(c.Request.Context(), kind, limit, offset)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		log.Printf("list news: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "не удалось загрузить новости"})
 		return
 	}
 	c.JSON(http.StatusOK, list)

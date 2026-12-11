@@ -19,6 +19,7 @@ import (
 const (
 	newsTitleMaxLen    = 200
 	newsBodyMaxLen     = 20000
+	newsSummaryMaxLen  = 500
 	reviewAuthorMaxLen = 100
 	reviewBodyMaxLen   = 5000
 )
@@ -31,6 +32,8 @@ const (
 type newsInput struct {
 	Title       *string         `json:"title"`
 	Body        *string         `json:"body"`
+	Kind        *string         `json:"kind"`
+	Summary     *string         `json:"summary"`
 	PublishedAt json.RawMessage `json:"published_at"`
 }
 
@@ -70,6 +73,12 @@ func (in *newsInput) validate() string {
 	if in.Body != nil && utf8.RuneCountInString(*in.Body) > newsBodyMaxLen {
 		return "текст новости слишком длинный (не больше 20000 символов)"
 	}
+	if in.Kind != nil && *in.Kind != "news" && *in.Kind != "article" {
+		return "тип материала: news или article"
+	}
+	if in.Summary != nil && utf8.RuneCountInString(*in.Summary) > newsSummaryMaxLen {
+		return "краткое описание слишком длинное (не больше 500 символов)"
+	}
 	if _, _, msg := parsePublishedAt(in.PublishedAt); msg != "" {
 		return msg
 	}
@@ -82,6 +91,12 @@ func (in *newsInput) apply(n *models.News) {
 	}
 	if in.Body != nil {
 		n.Body = strings.TrimSpace(*in.Body)
+	}
+	if in.Kind != nil {
+		n.Kind = *in.Kind
+	}
+	if in.Summary != nil {
+		n.Summary = strings.TrimSpace(*in.Summary)
 	}
 	if set, t, _ := parsePublishedAt(in.PublishedAt); set {
 		n.PublishedAt = t
@@ -117,7 +132,7 @@ func (h *Handler) AdminCreateNews(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg})
 		return
 	}
-	n := &models.News{}
+	n := &models.News{Kind: "news"}
 	in.apply(n)
 	if err := h.newsRepo.Create(c.Request.Context(), n); err != nil {
 		log.Printf("admin create news: %v", err)
