@@ -356,6 +356,8 @@ function closeServiceModal(event) {
 
 
 document.addEventListener('DOMContentLoaded', function () {
+  // Новости теперь из админки (js/news.js); старый загрузчик ВК работает только при наличии .news-grid
+  if (!document.querySelector('.news-grid')) return;
   console.group('🚀 Загрузка новостей из ВКонтакте');
   
   const vkDomain = 'ekostapsy';
@@ -794,8 +796,9 @@ async function loadServicesSection() {
 function svcCard(svc) {
   const c = document.createElement('div');
   c.className = 's-card';
-  const price = svc.price_kopeks
-    ? '<div class="s-price">' + (svc.price_kopeks / 100).toLocaleString('ru-RU') + ' \u20bd</div>' : '';
+  const kop = Number(svc.price_kopeks);
+  const price = kop > 0
+    ? '<div class="s-price">' + svcEsc((kop / 100).toLocaleString('ru-RU')) + ' \u20bd</div>' : '';
   const desc = (svc.description || '').trim();
   const preview = desc ? (desc.length > 200 ? desc.slice(0, 200) + '\u2026' : desc) : '\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u043e\u0441\u0442\u0438 \u0443\u0442\u043e\u0447\u043d\u044f\u0439\u0442\u0435 \u043f\u0440\u0438 \u0437\u0430\u043f\u0438\u0441\u0438';
   c.innerHTML = price +
@@ -812,80 +815,78 @@ function svcEsc(t) {
 }
 
 function svcCarousel(container, svcs) {
-  // Обёртка: overflow:hidden для трека, но видна за пределами через padding-parent
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:relative;';
+  wrap.className = 'svc-car';
 
   const track = document.createElement('div');
-  track.style.cssText = 'display:grid;transition:transform 0.4s ease;width:100%;overflow:hidden;';
-
+  track.className = 'svc-car-track';
+  track.tabIndex = 0;
+  track.setAttribute('role', 'region');
+  track.setAttribute('aria-label', '\u0423\u0441\u043b\u0443\u0433\u0438');
   svcs.forEach(s => track.appendChild(svcCard(s)));
-  wrap.appendChild(track);
 
-  let idx = 0;
-
-  function perView() {
-    return window.innerWidth >= 1200 ? 4 : window.innerWidth >= 769 ? 2 : 1;
-  }
-  function maxIdx() { return Math.max(0, svcs.length - perView()); }
-
-  function render() {
-    const pv = perView();
-    track.style.gridTemplateColumns = 'repeat(' + svcs.length + ', calc(' + (100 / pv) + '% - ' + ((pv - 1) * 24 / pv) + 'px))';
-    track.style.gap = '24px';
-    const pct = idx * (100 / pv + 24 / track.offsetWidth * 100);
-    // Используем точный пиксельный сдвиг через offsetWidth
-    const cardW = track.offsetWidth / pv;
-    const shift = idx * (cardW + 24);
-    track.style.transform = 'translateX(-' + shift + 'px)';
-    btnL.style.opacity = idx === 0 ? '0.3' : '1';
-    btnR.style.opacity = idx >= maxIdx() ? '0.3' : '1';
-  }
-
-  // Кнопки вынесены ЗА обёртку, в родительский .s-services, через position:absolute в page-section
-  function mkBtn(ch, side) {
+  function mkBtn(ch, side, label) {
     const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'svc-car-btn svc-car-btn--' + side;
+    b.setAttribute('aria-label', label);
     b.textContent = ch;
-    b.style.cssText = 'position:absolute;top:50%;transform:translateY(-50%);' +
-      'background:rgba(250,248,244,0.96);border:1.5px solid var(--border-color);border-radius:50%;' +
-      'width:48px;height:48px;font-size:30px;line-height:1;cursor:pointer;z-index:20;' +
-      'box-shadow:0 2px 10px rgba(0,0,0,0.12);transition:background 0.2s;color:var(--text-main);' +
-      side + ':-60px;';
-    b.addEventListener('mouseenter', () => { if (b.style.opacity !== '0.3') b.style.background = '#fff'; });
-    b.addEventListener('mouseleave', () => { b.style.background = 'rgba(250,248,244,0.96)'; });
     return b;
   }
+  const btnL = mkBtn('\u2039', 'prev', '\u041d\u0430\u0437\u0430\u0434');
+  const btnR = mkBtn('\u203a', 'next', '\u0412\u043f\u0435\u0440\u0451\u0434');
 
-  const btnL = mkBtn('\u2039', 'left');
-  const btnR = mkBtn('\u203a', 'right');
-
-  btnL.addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
-  btnR.addEventListener('click', () => { if (idx < maxIdx()) { idx++; render(); } });
-
-  // Позиционируем контейнер-обёртку и показываем кнопки
-  container.style.position = 'relative';
-  container.appendChild(wrap);
-
-  // Добавляем кнопки в .s-services (не в track/wrap, они выходят за overflow)
-  container.appendChild(btnL);
-  container.appendChild(btnR);
-
-  // На мобилке кнопки скрыты
-  function toggleBtns() {
-    const show = window.innerWidth >= 1200 ? 'block' : 'none';
-    btnL.style.display = show;
-    btnR.style.display = show;
-  }
-  toggleBtns();
-
-  window.addEventListener('resize', () => {
-    toggleBtns();
-    if (idx > maxIdx()) { idx = maxIdx(); }
-    render();
+  const dotsBox = document.createElement('div');
+  dotsBox.className = 'svc-car-dots';
+  const dots = svcs.map((s, i) => {
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'svc-car-dot';
+    d.setAttribute('aria-label', '\u0423\u0441\u043b\u0443\u0433\u0430 ' + (i + 1) + ' \u0438\u0437 ' + svcs.length);
+    d.addEventListener('click', () => {
+      track.scrollTo({ left: i * step(), behavior: 'smooth' });
+    });
+    dotsBox.appendChild(d);
+    return d;
   });
 
-  // Первая отрисовка после layout
-  requestAnimationFrame(render);
+  wrap.appendChild(track);
+  wrap.appendChild(btnL);
+  wrap.appendChild(btnR);
+  wrap.appendChild(dotsBox);
+  container.appendChild(wrap);
+
+  function step() {
+    const first = track.firstElementChild;
+    if (!first) return 0;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return first.getBoundingClientRect().width + gap;
+  }
+
+  function sync() {
+    const max = track.scrollWidth - track.clientWidth;
+    btnL.disabled = track.scrollLeft <= 1;
+    btnR.disabled = track.scrollLeft >= max - 1;
+    const st = step();
+    const cur = st ? Math.min(svcs.length - 1, Math.max(0, Math.round(track.scrollLeft / st))) : 0;
+    dots.forEach((d, i) => {
+      d.classList.toggle('is-active', i === cur);
+      if (i === cur) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
+  }
+
+  let ticking = false;
+  track.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; sync(); });
+  }, { passive: true });
+
+  btnL.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+  btnR.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+
+  window.addEventListener('resize', sync);
+  requestAnimationFrame(sync);
 }
 
 if (document.readyState === 'loading') {

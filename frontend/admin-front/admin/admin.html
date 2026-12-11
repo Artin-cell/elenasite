@@ -109,154 +109,86 @@
         <div id="reviews" class="tab-content">
             <div class="section-header">
                 <h1 class="section-title">Управление отзывами</h1>
-                <p class="section-subtitle">Просматривайте и модерируйте отзывы клиентов</p>
+                <p class="section-subtitle">На сайте показываются только отзывы с отметкой «Показывать на сайте»</p>
             </div>
 
-            <button class="btn" style="margin-bottom: 30px;">+ Добавить отзыв вручную</button>
+            <button class="btn" style="margin-bottom: 30px;" onclick="rvOpenForm()">+ Добавить отзыв</button>
 
-            <!-- Пример отзыва 1 -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">Анна М.</h3>
-                        <p class="card-meta">15 июня 2024 • ★★★★★</p>
-                    </div>
-                    <span class="status status-confirmed">Опубликован</span>
+            <div class="card svc-form" id="rvForm" style="display: none; margin-bottom: 30px;">
+                <h3 class="svc-form-title" id="rvFormTitle">Новый отзыв</h3>
+                <div class="form-group">
+                    <label class="form-label">Имя автора *</label>
+                    <input type="text" class="form-input" id="rvAuthor" maxlength="100" placeholder="Например: Анна М.">
                 </div>
-                <p class="card-description">
-                    "Очень благодарна Елене за профессиональную помощь. После нескольких сессий я смогла разобраться в
-                    своих проблемах и найти пути их решения. Рекомендую всем, кто ищет квалифицированного психолога!"
-                </p>
+                <div class="form-group">
+                    <label class="form-label">Текст отзыва *</label>
+                    <textarea class="form-textarea" id="rvBody" maxlength="5000"></textarea>
+                </div>
+                <div class="form-group svc-checks">
+                    <label><input type="checkbox" id="rvVisible"> Показывать на сайте</label>
+                </div>
+                <div class="form-error" id="rvFormError" style="display:none;"></div>
                 <div class="card-actions">
-                    <button class="btn btn-small">Редактировать</button>
-                    <button class="btn btn-small">Скрыть</button>
-                    <button class="btn btn-small btn-danger">Удалить</button>
+                    <button class="btn btn-small" id="rvSaveBtn" onclick="rvSave()">Сохранить</button>
+                    <button class="btn btn-small btn-danger" onclick="rvCloseForm()">Отмена</button>
                 </div>
             </div>
 
-            <!-- Пример отзыва 2 -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">Дмитрий К.</h3>
-                        <p class="card-meta">10 июня 2024 • ★★★★★</p>
-                    </div>
-                    <span class="status status-pending">На модерации</span>
-                </div>
-                <p class="card-description">
-                    "Обратился к Елене с проблемой прокрастинации. За месяц работы удалось значительно продвинуться в
-                    решении рабочих задач. Очень доволен результатом!"
-                </p>
-                <div class="card-actions">
-                    <button class="btn btn-small">Одобрить</button>
-                    <button class="btn btn-small">Отклонить</button>
-                </div>
-            </div>
-
-            <!-- Пример отзыва 3 -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">Мария С.</h3>
-                        <p class="card-meta">5 июня 2024 • ★★★★☆</p>
-                    </div>
-                    <span class="status status-confirmed">Опубликован</span>
-                </div>
-                <p class="card-description">
-                    "Проходила курс подготовки к ЕГЭ по обществознанию. Елена отлично объясняет материал, помогает
-                    структурировать знания. Сдала экзамен на 85 баллов!"
-                </p>
-                <div class="card-actions">
-                    <button class="btn btn-small">Редактировать</button>
-                    <button class="btn btn-small">Скрыть</button>
-                    <button class="btn btn-small btn-danger">Удалить</button>
-                </div>
-            </div>
+            <div id="rvList"><div class="empty-state">Загрузка…</div></div>
         </div>
 
-        <!-- ВКЛАДКА: НОВОСТИ -->
+        <!-- ВКЛАДКА: НОВОСТИ И СТАТЬИ -->
         <div id="news" class="tab-content">
             <div class="section-header">
-                <h1 class="section-title">Добавление новостей</h1>
-                <p class="section-subtitle">Публикуйте новости и полезные статьи для ваших клиентов</p>
+                <h1 class="section-title">Новости и статьи</h1>
+                <p class="section-subtitle">Без даты публикации материал остаётся черновиком и на сайте не виден</p>
             </div>
 
-            <div class="card">
-                <h3
-                    style="font-family: var(--font-serif); font-size: 20px; color: var(--primary); margin-bottom: 20px;">
-                    Создать новую публикацию</h3>
+            <div class="nw-toolbar">
+                <button class="btn" onclick="nwOpenForm()">+ Добавить материал</button>
+                <select class="form-select nw-filter" id="nwFilter" onchange="nwRender()">
+                    <option value="">Все материалы</option>
+                    <option value="news">Только новости</option>
+                    <option value="article">Только статьи</option>
+                </select>
+            </div>
 
-                <form>
+            <div class="card svc-form" id="nwForm" style="display: none; margin-bottom: 30px;">
+                <h3 class="svc-form-title" id="nwFormTitle">Новый материал</h3>
+                <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Заголовок новости</label>
-                        <input type="text" class="form-input" placeholder="Введите заголовок">
+                        <label class="form-label">Раздел на сайте *</label>
+                        <select class="form-select" id="nwKind">
+                            <option value="news">Новости</option>
+                            <option value="article">Статьи</option>
+                        </select>
                     </div>
-
                     <div class="form-group">
                         <label class="form-label">Дата публикации</label>
-                        <input type="date" class="form-input">
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Краткое описание</label>
-                        <textarea class="form-textarea" placeholder="Краткое описание для отображения в списке новостей"
-                            style="min-height: 80px;"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Полный текст новости</label>
-                        <textarea class="form-textarea" placeholder="Полный текст публикации"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Изображение (опционально)</label>
-                        <input type="file" class="form-input" accept="image/*">
-                    </div>
-
-                    <button type="submit" class="btn">Опубликовать новость</button>
-                </form>
-            </div>
-
-            <h3 style="font-family: var(--font-serif); font-size: 24px; color: var(--primary); margin: 40px 0 20px;">
-                Опубликованные новости</h3>
-
-            <!-- Пример новости 1 -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">Как справиться с тревогой перед экзаменами</h3>
-                        <p class="card-meta">20 июня 2024</p>
+                        <input type="date" class="form-input" id="nwDate">
+                        <div class="nw-hint">Пусто — черновик. Будущая дата — появится на сайте в этот день.</div>
                     </div>
                 </div>
-                <p class="card-description">
-                    Экзамены — это всегда стресс. В этой статье я делюсь проверенными техниками, которые помогут вам
-                    снизить уровень тревоги и показать лучшие результаты на ЕГЭ.
-                </p>
+                <div class="form-group">
+                    <label class="form-label">Заголовок *</label>
+                    <input type="text" class="form-input" id="nwTitle" maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Краткое описание (для карточки на сайте)</label>
+                    <textarea class="form-textarea nw-summary" id="nwSummary" maxlength="500"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Полный текст</label>
+                    <textarea class="form-textarea nw-body" id="nwBody" maxlength="20000"></textarea>
+                </div>
+                <div class="form-error" id="nwFormError" style="display:none;"></div>
                 <div class="card-actions">
-                    <button class="btn btn-small">Редактировать</button>
-                    <button class="btn btn-small">Просмотреть</button>
-                    <button class="btn btn-small btn-danger">Удалить</button>
+                    <button class="btn btn-small" id="nwSaveBtn" onclick="nwSave()">Сохранить</button>
+                    <button class="btn btn-small btn-danger" onclick="nwCloseForm()">Отмена</button>
                 </div>
             </div>
 
-            <!-- Пример новости 2 -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">Новая программа "Путь к себе"</h3>
-                        <p class="card-meta">15 июня 2024</p>
-                    </div>
-                </div>
-                <p class="card-description">
-                    Рада сообщить о запуске новой комплексной программы личностного роста. Программа рассчитана на 3
-                    месяца и включает индивидуальные сессии, групповые встречи и домашние задания.
-                </p>
-                <div class="card-actions">
-                    <button class="btn btn-small">Редактировать</button>
-                    <button class="btn btn-small">Просмотреть</button>
-                    <button class="btn btn-small btn-danger">Удалить</button>
-                </div>
-            </div>
+            <div id="nwList"><div class="empty-state">Загрузка…</div></div>
         </div>
 
         <!-- ВКЛАДКА: ЗАПИСИ КЛИЕНТОВ -->
