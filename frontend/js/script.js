@@ -801,11 +801,27 @@ function svcCard(svc) {
     ? '<div class="s-price">' + svcEsc((kop / 100).toLocaleString('ru-RU')) + ' \u20bd</div>' : '';
   const desc = (svc.description || '').trim();
   const preview = desc ? (desc.length > 200 ? desc.slice(0, 200) + '\u2026' : desc) : '\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u043e\u0441\u0442\u0438 \u0443\u0442\u043e\u0447\u043d\u044f\u0439\u0442\u0435 \u043f\u0440\u0438 \u0437\u0430\u043f\u0438\u0441\u0438';
-  c.innerHTML = price +
+  const dur = svcDuration(svc.duration_min);
+  c.innerHTML = '<div class="s-card-top">' + price +
+    (dur ? '<div class="s-dur">' + svcEsc(dur) + '</div>' : '') + '</div>' +
     '<h3 class="s-title">' + svcEsc(svc.title) + '</h3>' +
     '<div class="s-preview fade"><p>' + svcEsc(preview) + '</p></div>' +
     '<a href="#s-booking" class="s-book-btn">\u0412\u044b\u0431\u0440\u0430\u0442\u044c</a>';
   return c;
+}
+
+// Длительность из админки: 60 -> «1 час», 90 -> «1,5 часа», 120 -> «2 часа», 45 -> «45 мин»
+function svcDuration(min) {
+  const m = Number(min);
+  if (!m || m <= 0) return '';
+  if (m < 60) return m + ' \u043c\u0438\u043d';
+  const h = Math.floor(m / 60), rest = m % 60;
+  if (rest === 30) return h + ',5 \u0447\u0430\u0441\u0430';
+  if (rest !== 0) return h + ' \u0447 ' + rest + ' \u043c\u0438\u043d';
+  const n10 = h % 10, n100 = h % 100;
+  const word = (n10 === 1 && n100 !== 11) ? '\u0447\u0430\u0441'
+    : (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) ? '\u0447\u0430\u0441\u0430' : '\u0447\u0430\u0441\u043e\u0432';
+  return h + ' ' + word;
 }
 
 function svcEsc(t) {

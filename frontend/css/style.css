@@ -1546,3 +1546,12 @@
 .nw-more[hidden] { display: none; }
 .nw-modal-date { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
 .nw-modal-body p { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ===== Длительность услуги в правом верхнем углу карточки ===== */
+.s-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 18px; margin-bottom: 5px; }
+.s-card-top .s-price { margin-bottom: 0; }
+.s-dur {
+  margin-left: auto; flex-shrink: 0; white-space: nowrap;
+  font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--primary); border: 1px solid var(--primary); padding: 2px 8px;
+}
