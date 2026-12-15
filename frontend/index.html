@@ -37,7 +37,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Jost:wght@300;400;500;600&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261116a">
+  <link rel="stylesheet" href="css/style.css?v=20261215a">
 
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
@@ -69,7 +69,8 @@
         <ul class="nav-links">
           <li><a href="#s-hero">Обо мне</a></li>
           <li><a href="#s-services">Услуги</a></li>
-          <li><a href="#s-news">Новости</a></li>
+          <li id="navNews" hidden><a href="#s-news">Новости</a></li>
+          <li id="navArticles" hidden><a href="#s-articles">Статьи</a></li>
           <li><a href="#s-formats">Форматы</a></li>
           <li><a href="#s-booking" class="nav-cta;"
               style="background: var(--primary); color: #FAF8F4; border: none; padding: 8px 20px; border-radius: 0px; cursor: pointer;">Запись</a>
@@ -440,13 +441,31 @@
       </div>
     </div>
 
-    <!-- <div id="s-news" class="page-section">
+    <div id="s-news" class="page-section" hidden>
       <div class="section-header">
-
         <h2 class="section-heading">Новости и мероприятия</h2>
       </div>
-      <div class="news-grid"></div>
-    </div> -->
+      <div class="nw-grid" id="nwNewsGrid"></div>
+      <div class="nw-more-wrap"><button class="btn-style nw-more" id="nwNewsMore" hidden>Показать ещё</button></div>
+    </div>
+
+    <div id="s-articles" class="page-section" hidden>
+      <div class="section-header">
+        <h2 class="section-heading">Статьи</h2>
+      </div>
+      <div class="nw-grid" id="nwArticlesGrid"></div>
+      <div class="nw-more-wrap"><button class="btn-style nw-more" id="nwArticlesMore" hidden>Показать ещё</button></div>
+    </div>
+
+    <div id="nw-modal" class="s-modal-overlay" onclick="nwCloseModal(event)">
+      <div class="s-modal-box">
+        <button class="s-modal-close" onclick="nwCloseModal()">&times;</button>
+        <div class="nw-modal-date" id="nwModalDate"></div>
+        <h3 class="s-modal-title" id="nwModalTitle"></h3>
+        <div class="s-modal-body nw-modal-body" id="nwModalBody"></div>
+        <button class="s-book-btn s-modal-btn" onclick="nwCloseModal()">Закрыть</button>
+      </div>
+    </div>
 
     <div id="s-booking" class="page-section">
       <div class="section-header">
@@ -993,7 +1012,8 @@
       </div>
     </div>
 
-    <script src="js/script.js?v=20261116c"></script>
+    <script src="js/script.js?v=20261215a"></script>
+    <script src="js/news.js?v=20261207a"></script>
     <script>
       openDevModal();
     </script>

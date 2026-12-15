@@ -1478,3 +1478,84 @@
       box-shadow: inset 0 0 0 2px #FAF8F4;
       /* внутренняя "рамка" цвета фона */
     }
+
+/* ===== Карусель услуг (мобильная) ===== */
+.s-services > .svc-car { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+.svc-car { position: relative; width: 100%; min-width: 0; }
+.svc-car-track {
+  display: flex; align-items: stretch; gap: 24px; width: 100%; max-width: 100%;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.svc-car-track::-webkit-scrollbar { display: none; }
+.svc-car-track:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.svc-car-track > .s-card { flex: 0 0 100%; min-width: 0; max-width: 100%; scroll-snap-align: start; }
+.svc-car-track .s-title, .svc-car-track .s-preview, .svc-car-track .s-preview p {
+  overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+}
+.svc-car-btn {
+  display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 20;
+  width: 44px; height: 44px; padding: 0 0 4px; align-items: center; justify-content: center;
+  border: 1.5px solid var(--border-color); border-radius: 50%; background: var(--bg-card);
+  color: var(--text-main); font-size: 30px; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); transition: background 0.2s, color 0.2s, opacity 0.2s;
+}
+.svc-car-btn:hover:not(:disabled) { background: var(--primary); color: var(--bg-card); }
+.svc-car-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.svc-car-btn:disabled { opacity: 0.3; cursor: default; }
+.svc-car-btn--prev { left: 0; }
+.svc-car-btn--next { right: 0; }
+.svc-car-dots { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.svc-car-dot {
+  position: relative; width: 24px; height: 24px; padding: 0; border: 0;
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.svc-car-dot::before {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 10px; height: 10px;
+  margin: -5px 0 0 -5px; border: 1px solid var(--primary); border-radius: 50%;
+  background: transparent; transition: background 0.2s, transform 0.2s;
+}
+.svc-car-dot.is-active::before { background: var(--primary); transform: scale(1.2); }
+.svc-car-dot:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (min-width: 769px) {
+  .svc-car { padding: 0 56px; }
+  .svc-car-track > .s-card { flex-basis: calc((100% - 24px) / 2); }
+  .svc-car-btn { display: inline-flex; }
+  .svc-car-dots { display: none; }
+}
+@media (min-width: 1200px) {
+  .svc-car-track > .s-card { flex-basis: calc((100% - 72px) / 4); }
+}
+/* Стрелки за пределами сетки только если по бокам есть место, иначе внутри полей */
+@media (min-width: 1520px) {
+  .svc-car { padding: 0; }
+  .svc-car-btn--prev { left: -60px; }
+  .svc-car-btn--next { right: -60px; }
+}
+
+/* ===== Новости и статьи из админки ===== */
+.nw-grid { display: grid; grid-template-columns: 1fr; gap: 30px; margin: 40px 0 20px; }
+@media (min-width: 769px) { .nw-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1200px) { .nw-grid { grid-template-columns: repeat(4, 1fr); } }
+.nw-card { min-width: 0; }
+.nw-card .news-body { flex: 1; }
+.nw-card .news-title, .nw-card .news-desc { overflow-wrap: anywhere; }
+.nw-read { margin: 0 20px 20px; }
+.nw-more-wrap { text-align: center; }
+.nw-more[hidden] { display: none; }
+.nw-modal-date { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.nw-modal-body p { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ===== Длительность услуги в правом верхнем углу карточки ===== */
+.s-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 18px; margin-bottom: 5px; }
+.s-card-top .s-price { margin-bottom: 0; }
+.s-dur {
+  margin-left: auto; flex-shrink: 0; white-space: nowrap;
+  font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--primary); border: 1px solid var(--primary); padding: 2px 8px;
+}
+
+/* ===== Полное описание услуги из админки в модальном окне ===== */
+.svc-modal-p { white-space: pre-line; overflow-wrap: anywhere; }
+.svc-modal-meta { font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }

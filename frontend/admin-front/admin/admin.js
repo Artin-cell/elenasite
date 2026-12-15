@@ -8,6 +8,8 @@ function switchTab(event, tabId) {
     if (tabId === 'bookings' && !bookingsLoaded) loadBookings();
     else if (tabId === 'bookings') bkAutoRefresh();
     if (tabId === 'schedule' && !scheduleLoaded) initSchedule();
+    if (tabId === 'reviews' && !rvLoaded) rvLoad();
+    if (tabId === 'news' && !nwLoaded) nwLoad();
 }
 
 // ===== Общие хелперы для работы с API =====
@@ -1509,3 +1511,289 @@ setInterval(bkAutoRefresh, BK_AUTO_REFRESH_MS);
 document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - bkUpdatedAt > BK_AUTO_REFRESH_MS) bkAutoRefresh();
 });
+
+
+// ===== ОТЗЫВЫ =====
+let rvLoaded = false;
+let rvById = {};
+let rvEditingId = null;
+let rvBusy = false;
+
+function formError(id, msg) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = msg || '';
+    box.style.display = msg ? 'block' : 'none';
+}
+
+async function rvLoad() {
+    const box = document.getElementById('rvList');
+    try {
+        const list = await apiFetch('/admin/reviews');
+        rvLoaded = true;
+        rvRender(list || []);
+    } catch (err) {
+        box.innerHTML = `<div class="empty-state">Не удалось загрузить отзывы: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+function rvRender(list) {
+    const box = document.getElementById('rvList');
+    rvById = {};
+    list.forEach(r => { rvById[r.id] = r; });
+    if (list.length === 0) {
+        box.innerHTML = '<div class="empty-state">Отзывов пока нет. Нажмите «Добавить отзыв».</div>';
+        return;
+    }
+    box.innerHTML = list.map(r => {
+        const id = escapeHtml(r.id);
+        const created = r.created_at ? formatDateTime(r.created_at).datePart : '';
+        const badge = r.is_visible
+            ? '<span class="status status-confirmed">На сайте</span>'
+            : '<span class="status status-cancelled">Скрыт</span>';
+        return `
+            <div class="card${r.is_visible ? '' : ' svc-card-muted'}">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">${escapeHtml(r.author_name)}</h3>
+                        <p class="card-meta">${escapeHtml(created)}</p>
+                    </div>
+                    <div class="svc-badges">${badge}</div>
+                </div>
+                <p class="card-description svc-desc">${escapeHtml(r.body)}</p>
+                <div class="card-actions">
+                    <button class="btn btn-small" onclick="rvOpenForm('${id}')">Редактировать</button>
+                    <button class="btn btn-small" onclick="rvToggleVisible('${id}')">${r.is_visible ? 'Скрыть с сайта' : 'Показать на сайте'}</button>
+                    <button class="btn btn-small btn-danger" onclick="rvDelete('${id}')">Удалить</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function rvOpenForm(id) {
+    const r = id ? rvById[id] : null;
+    if (id && !r) return;
+    rvEditingId = r ? r.id : null;
+    document.getElementById('rvFormTitle').textContent = r ? 'Редактирование отзыва' : 'Новый отзыв';
+    document.getElementById('rvAuthor').value = r ? r.author_name : '';
+    document.getElementById('rvBody').value = r ? r.body : '';
+    document.getElementById('rvVisible').checked = r ? r.is_visible : true;
+    formError('rvFormError', '');
+    const form = document.getElementById('rvForm');
+    form.style.display = 'block';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('rvAuthor').focus();
+}
+
+function rvCloseForm() {
+    rvEditingId = null;
+    document.getElementById('rvForm').style.display = 'none';
+}
+
+async function rvSave() {
+    if (rvBusy) return;
+    const body = {
+        author_name: document.getElementById('rvAuthor').value.trim(),
+        body: document.getElementById('rvBody').value.trim(),
+        is_visible: document.getElementById('rvVisible').checked,
+    };
+    if (!body.author_name) { formError('rvFormError', 'Укажите имя автора.'); return; }
+    if (!body.body) { formError('rvFormError', 'Введите текст отзыва.'); return; }
+    formError('rvFormError', '');
+    rvBusy = true;
+    const btn = document.getElementById('rvSaveBtn');
+    btn.disabled = true;
+    try {
+        if (rvEditingId) {
+            await apiFetch(`/admin/reviews/${rvEditingId}`, { method: 'PATCH', body: JSON.stringify(body) });
+        } else {
+            await apiFetch('/admin/reviews', { method: 'POST', body: JSON.stringify(body) });
+        }
+        rvCloseForm();
+        await rvLoad();
+    } catch (err) {
+        formError('rvFormError', 'Не удалось сохранить отзыв: ' + err.message);
+    } finally {
+        rvBusy = false;
+        btn.disabled = false;
+    }
+}
+
+async function rvToggleVisible(id) {
+    const r = rvById[id];
+    if (!r || rvBusy) return;
+    rvBusy = true;
+    try {
+        await apiFetch(`/admin/reviews/${id}`, { method: 'PATCH', body: JSON.stringify({ is_visible: !r.is_visible }) });
+        await rvLoad();
+    } catch (err) {
+        alert('Не удалось изменить видимость отзыва: ' + err.message);
+    } finally {
+        rvBusy = false;
+    }
+}
+
+async function rvDelete(id) {
+    const r = rvById[id];
+    if (!r || rvBusy) return;
+    if (!confirm(`Удалить отзыв автора «${r.author_name}» безвозвратно?`)) return;
+    rvBusy = true;
+    try {
+        await apiFetch(`/admin/reviews/${id}`, { method: 'DELETE' });
+        if (rvEditingId === id) rvCloseForm();
+        await rvLoad();
+    } catch (err) {
+        alert('Не удалось удалить отзыв: ' + err.message);
+    } finally {
+        rvBusy = false;
+    }
+}
+
+// ===== НОВОСТИ И СТАТЬИ =====
+const NW_KIND_LABELS = { news: 'Новость', article: 'Статья' };
+let nwLoaded = false;
+let nwItems = [];
+let nwById = {};
+let nwEditingId = null;
+let nwBusy = false;
+
+async function nwLoad() {
+    const box = document.getElementById('nwList');
+    try {
+        nwItems = (await apiFetch('/admin/news')) || [];
+        nwLoaded = true;
+        nwById = {};
+        nwItems.forEach(n => { nwById[n.id] = n; });
+        nwRender();
+    } catch (err) {
+        box.innerHTML = `<div class="empty-state">Не удалось загрузить материалы: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+function nwStatus(n) {
+    if (!n.published_at) return '<span class="status status-pending">Черновик</span>';
+    if (new Date(n.published_at) > new Date()) return '<span class="status status-pending">Запланировано</span>';
+    return '<span class="status status-confirmed">Опубликовано</span>';
+}
+
+function nwRender() {
+    const box = document.getElementById('nwList');
+    const kind = document.getElementById('nwFilter').value;
+    const list = nwItems.filter(n => !kind || n.kind === kind);
+    if (list.length === 0) {
+        box.innerHTML = '<div class="empty-state">Материалов пока нет. Нажмите «Добавить материал».</div>';
+        return;
+    }
+    box.innerHTML = list.map(n => {
+        const id = escapeHtml(n.id);
+        const date = n.published_at ? formatDateTime(n.published_at).datePart : 'без даты';
+        const text = n.summary || n.body || '';
+        const short = text.length > 300 ? text.slice(0, 300) + '…' : text;
+        return `
+            <div class="card${n.published_at ? '' : ' svc-card-muted'}">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">${escapeHtml(n.title)}</h3>
+                        <p class="card-meta">${escapeHtml(NW_KIND_LABELS[n.kind] || n.kind)} • ${escapeHtml(date)}</p>
+                    </div>
+                    <div class="svc-badges">${nwStatus(n)}</div>
+                </div>
+                ${short ? `<p class="card-description svc-desc">${escapeHtml(short)}</p>` : ''}
+                <div class="card-actions">
+                    <button class="btn btn-small" onclick="nwOpenForm('${id}')">Редактировать</button>
+                    <button class="btn btn-small" onclick="nwTogglePublish('${id}')">${n.published_at ? 'Снять с публикации' : 'Опубликовать сегодня'}</button>
+                    <button class="btn btn-small btn-danger" onclick="nwDelete('${id}')">Удалить</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function nwTodayKey() {
+    return bkYektParts(new Date().toISOString()).date;
+}
+
+function nwOpenForm(id) {
+    const n = id ? nwById[id] : null;
+    if (id && !n) return;
+    nwEditingId = n ? n.id : null;
+    document.getElementById('nwFormTitle').textContent = n ? 'Редактирование материала' : 'Новый материал';
+    document.getElementById('nwKind').value = n ? n.kind : (document.getElementById('nwFilter').value || 'news');
+    document.getElementById('nwDate').value = n ? (n.published_at ? bkYektParts(n.published_at).date : '') : nwTodayKey();
+    document.getElementById('nwTitle').value = n ? n.title : '';
+    document.getElementById('nwSummary').value = n ? (n.summary || '') : '';
+    document.getElementById('nwBody').value = n ? n.body : '';
+    formError('nwFormError', '');
+    const form = document.getElementById('nwForm');
+    form.style.display = 'block';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('nwTitle').focus();
+}
+
+function nwCloseForm() {
+    nwEditingId = null;
+    document.getElementById('nwForm').style.display = 'none';
+}
+
+async function nwSave() {
+    if (nwBusy) return;
+    const date = document.getElementById('nwDate').value;
+    const body = {
+        kind: document.getElementById('nwKind').value,
+        title: document.getElementById('nwTitle').value.trim(),
+        summary: document.getElementById('nwSummary').value.trim(),
+        body: document.getElementById('nwBody').value.trim(),
+        // Дата по Екатеринбургу, полночь: материал виден на сайте с начала этого дня.
+        published_at: date ? `${date}T00:00:00+05:00` : null,
+    };
+    if (!body.title) { formError('nwFormError', 'Укажите заголовок.'); return; }
+    if (!body.summary && !body.body) { formError('nwFormError', 'Заполните краткое описание или полный текст.'); return; }
+    formError('nwFormError', '');
+    nwBusy = true;
+    const btn = document.getElementById('nwSaveBtn');
+    btn.disabled = true;
+    try {
+        if (nwEditingId) {
+            await apiFetch(`/admin/news/${nwEditingId}`, { method: 'PATCH', body: JSON.stringify(body) });
+        } else {
+            await apiFetch('/admin/news', { method: 'POST', body: JSON.stringify(body) });
+        }
+        nwCloseForm();
+        await nwLoad();
+    } catch (err) {
+        formError('nwFormError', 'Не удалось сохранить материал: ' + err.message);
+    } finally {
+        nwBusy = false;
+        btn.disabled = false;
+    }
+}
+
+async function nwTogglePublish(id) {
+    const n = nwById[id];
+    if (!n || nwBusy) return;
+    const published_at = n.published_at ? null : `${nwTodayKey()}T00:00:00+05:00`;
+    nwBusy = true;
+    try {
+        await apiFetch(`/admin/news/${id}`, { method: 'PATCH', body: JSON.stringify({ published_at }) });
+        await nwLoad();
+    } catch (err) {
+        alert('Не удалось изменить публикацию: ' + err.message);
+    } finally {
+        nwBusy = false;
+    }
+}
+
+async function nwDelete(id) {
+    const n = nwById[id];
+    if (!n || nwBusy) return;
+    if (!confirm(`Удалить «${n.title}» безвозвратно?`)) return;
+    nwBusy = true;
+    try {
+        await apiFetch(`/admin/news/${id}`, { method: 'DELETE' });
+        if (nwEditingId === id) nwCloseForm();
+        await nwLoad();
+    } catch (err) {
+        alert('Не удалось удалить материал: ' + err.message);
+    } finally {
+        nwBusy = false;
+    }
+}
