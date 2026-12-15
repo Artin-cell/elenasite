@@ -807,7 +807,41 @@ function svcCard(svc) {
     '<h3 class="s-title">' + svcEsc(svc.title) + '</h3>' +
     '<div class="s-preview fade"><p>' + svcEsc(preview) + '</p></div>' +
     '<a href="#s-booking" class="s-book-btn">\u0412\u044b\u0431\u0440\u0430\u0442\u044c</a>';
+  if (desc) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 's-more-btn';
+    more.textContent = '\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435';
+    more.addEventListener('click', () => svcOpenModal(svc));
+    c.insertBefore(more, c.querySelector('.s-book-btn'));
+  }
   return c;
+}
+
+// Полное описание услуги из админки в том же окне, что у статичных карточек.
+// Текст вставляется через textContent: HTML из базы не исполняется.
+function svcOpenModal(svc) {
+  const body = document.getElementById('s-modal-body');
+  const title = document.getElementById('s-modal-title');
+  const modal = document.getElementById('service-modal');
+  if (!body || !title || !modal) return;
+  title.textContent = svc.title || '';
+  body.innerHTML = '';
+  const dur = svcDuration(svc.duration_min);
+  if (dur) {
+    const meta = document.createElement('p');
+    meta.className = 'svc-modal-meta';
+    meta.textContent = '\u0414\u043b\u0438\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c: ' + dur;
+    body.appendChild(meta);
+  }
+  (svc.description || '').trim().split(/\n\s*\n/).forEach(part => {
+    const p = document.createElement('p');
+    p.className = 'svc-modal-p';
+    p.textContent = part.trim();
+    body.appendChild(p);
+  });
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
 }
 
 // Длительность из админки: 60 -> «1 час», 90 -> «1,5 часа», 120 -> «2 часа», 45 -> «45 мин»

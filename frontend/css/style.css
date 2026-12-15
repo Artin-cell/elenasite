@@ -1555,3 +1555,7 @@
   font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--primary); border: 1px solid var(--primary); padding: 2px 8px;
 }
+
+/* ===== Полное описание услуги из админки в модальном окне ===== */
+.svc-modal-p { white-space: pre-line; overflow-wrap: anywhere; }
+.svc-modal-meta { font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
