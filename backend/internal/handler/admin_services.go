@@ -130,7 +130,7 @@ func (h *Handler) AdminCreateService(c *gin.Context) {
 	}
 
 	// Значения по умолчанию совпадают с дефолтами таблицы services.
-	s := &models.Service{DurationMin: 60, IsActive: true, SortOrder: 999999}
+	s := &models.Service{DurationMin: 60, IsActive: true}
 	in.apply(s)
 
 	if err := h.serviceRepo.Create(c.Request.Context(), s); err != nil {
@@ -213,32 +213,5 @@ func (h *Handler) AdminDeleteService(c *gin.Context) {
 		return
 	}
 	h.logAction(c, "service.delete", "service", uidPtr(id), nil)
-	c.JSON(http.StatusOK, gin.H{"ok": true})
-}
-
-// AdminMoveService: POST /admin/services/:id/move {direction: up|down}.
-func (h *Handler) AdminMoveService(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
-		return
-	}
-	var req struct {
-		Direction string `json:"direction" binding:"required"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil || (req.Direction != "up" && req.Direction != "down") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "direction must be up or down"})
-		return
-	}
-	if err := h.serviceRepo.Move(c.Request.Context(), id, req.Direction); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusConflict, gin.H{"error": "услуга уже на краю списка"})
-			return
-		}
-		log.Printf("admin move service %s: %v", id, err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "не удалось изменить порядок услуг"})
-		return
-	}
-	h.logAction(c, "service.move", "service", uidPtr(id), gin.H{"direction": req.Direction})
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
