@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -30,4 +31,32 @@ func (r *ServiceRepo) DeleteIfUnused(ctx context.Context, id uuid.UUID) (bool, e
 		return false, err
 	}
 	return n > 0, nil
+}
+
+// Move swaps sort_order with the adjacent service.
+func (r *ServiceRepo) Move(ctx context.Context, id uuid.UUID, direction string) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var current int
+	if err := tx.GetContext(ctx, &current, `select sort_order from services where id = $1 for update`, id); err != nil {
+		return err
+	}
+	op := "<"
+	order := "desc"
+	if direction == "down" {
+		op = ">"
+		order = "asc"
+	}
+	var other uuid.UUID
+	q := fmt.Sprintf(`select id from services where sort_order %s $1 order by sort_order %s, id %s limit 1 for update`, op, order, order)
+	if err := tx.GetContext(ctx, &other, q, current); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `update services set sort_order = case when id = $1 then $3 when id = $2 then $4 end where id in ($1,$2)`, id, other, current, current); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

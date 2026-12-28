@@ -23,8 +23,8 @@ func (r *ServiceRepo) Create(ctx context.Context, s *models.Service) error {
 	s.UpdatedAt = time.Now()
 
 	_, err := r.db.NamedExecContext(ctx, `
-		insert into services (id, title, description, format, price_kopeks, duration_min, is_demo, is_active, created_at, updated_at)
-		values (:id, :title, :description, :format, :price_kopeks, :duration_min, :is_demo, :is_active, :created_at, :updated_at)
+		insert into services (id, title, description, format, price_kopeks, duration_min, is_demo, is_active, sort_order, created_at, updated_at)
+		values (:id, :title, :description, :format, :price_kopeks, :duration_min, :is_demo, :is_active, :sort_order, :created_at, :updated_at)
 	`, s)
 	return err
 }
@@ -32,13 +32,13 @@ func (r *ServiceRepo) Create(ctx context.Context, s *models.Service) error {
 func (r *ServiceRepo) ListActive(ctx context.Context) ([]models.Service, error) {
 	var list []models.Service
 	err := r.db.SelectContext(ctx, &list,
-		`select * from services where is_active = true and is_demo = false order by title`)
+		`select * from services where is_active = true and is_demo = false order by sort_order, title`)
 	return list, err
 }
 
 func (r *ServiceRepo) ListAll(ctx context.Context) ([]models.Service, error) {
 	var list []models.Service
-	err := r.db.SelectContext(ctx, &list, `select * from services order by title`)
+	err := r.db.SelectContext(ctx, &list, `select * from services order by sort_order, title`)
 	return list, err
 }
 
@@ -59,7 +59,8 @@ func (r *ServiceRepo) Update(ctx context.Context, s *models.Service) error {
 			price_kopeks = :price_kopeks,
 			duration_min = :duration_min,
 			is_demo = :is_demo,
-			is_active = :is_active
+			is_active = :is_active,
+			sort_order = :sort_order
 		where id = :id
 	`, s)
 	return err
