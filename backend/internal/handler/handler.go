@@ -139,6 +139,7 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 		protected.PATCH("/services/:id", h.AdminUpdateService)
 		protected.PUT("/services/:id", h.AdminUpdateService)
 		protected.DELETE("/services/:id", h.AdminDeleteService)
+		protected.POST("/services/:id/move", h.AdminMoveService)
 
 		protected.GET("/blocks", h.AdminListBlocks)
 		protected.GET("/schedule", h.AdminSchedule)

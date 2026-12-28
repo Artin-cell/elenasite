@@ -1339,6 +1339,8 @@ function renderServices(list) {
                 </div>
                 ${s.description ? `<p class="card-description svc-desc">${escapeHtml(s.description)}</p>` : ''}
                 <div class="card-actions">
+                    <button class="btn btn-small" onclick="svcMove('${id}', 'up')" title="Выше">↑</button>
+                    <button class="btn btn-small" onclick="svcMove('${id}', 'down')" title="Ниже">↓</button>
                     <button class="btn btn-small" onclick="svcOpenForm('${id}')">Редактировать</button>
                     <button class="btn btn-small" onclick="svcToggleActive('${id}')">${s.is_active ? 'Скрыть с сайта' : 'Показать на сайте'}</button>
                     <button class="btn btn-small btn-danger" onclick="svcDelete('${id}')">Удалить</button>
@@ -1421,6 +1423,17 @@ async function svcSave() {
         svcBusy = false;
         btn.disabled = false;
     }
+}
+
+async function svcMove(id, direction) {
+    if (svcBusy) return;
+    svcBusy = true;
+    try {
+        await apiFetch(`/admin/services/${id}/move`, { method: 'POST', body: JSON.stringify({ direction }) });
+        await loadServices();
+    } catch (err) {
+        if (err.status !== 409) alert('Не удалось изменить порядок: ' + err.message);
+    } finally { svcBusy = false; }
 }
 
 async function svcToggleActive(id) {
